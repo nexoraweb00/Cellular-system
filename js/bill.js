@@ -3,10 +3,10 @@ import { DB } from './storage.js';
 export async function printBill(sale) {
   const s = await DB.getSettings(); 
   
-  const itemRows = sale.items.map(i => `
+    const itemRows = sale.items.map(i => `
     <tr>
       <td>${i.name}</td>
-      <td class="right">${i.qty}</td>
+      <td class="right">${i.qty} x ${i.price}</td>
       <td class="right">${(i.price * i.qty).toFixed(2)}</td>
     </tr>
   `).join('');
