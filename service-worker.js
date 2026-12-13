@@ -1,10 +1,8 @@
-const CACHE_NAME = "nethsara-pos-v2";
+const CACHE_NAME = "nethsara-pos-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./manifest.webmanifest",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png"
+  "./manifest.webmanifest"
 ];
 
 self.addEventListener("install", (event) => {
@@ -34,7 +32,11 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  if (request.mode === "navigate") {
+  // Always try the server first for HTML, JavaScript and CSS so phones
+  // do not keep using an old bill/print implementation from the cache.
+  const isAppCode = /\\.(?:html?|m?js|css)$/.test(url.pathname);
+
+  if (request.mode === "navigate" || isAppCode) {
     event.respondWith(
       fetch(request)
         .then((response) => {
@@ -45,12 +47,14 @@ self.addEventListener("fetch", (event) => {
           return response;
         })
         .catch(async () => {
-          return (await caches.match(request)) || (await caches.match("./index.html"));
+          return (await caches.match(request)) ||
+                 (request.mode === "navigate" ? await caches.match("./index.html") : Response.error());
         })
     );
     return;
   }
 
+  // Cache-first for other same-origin static assets, with network fallback.
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) return cached;
